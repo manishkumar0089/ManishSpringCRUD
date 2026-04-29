@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Student Management</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            text-align: center;
+            color: white;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            margin: 30px auto;
+            background: white;
+            color: black;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 8px;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .add {
+            background: green;
+            color: white;
+        }
+
+        .update {
+            background: orange;
+            color: white;
+        }
+
+        .cancel {
+            background: gray;
+            color: white;
+        }
+
+        table {
+            width: 90%;
+            margin: auto;
+            border-collapse: collapse;
+            background: white;
+            color: black;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+
+        .edit-btn {
+            background: blue;
+            color: white;
+        }
+
+        .delete-btn {
+            background: red;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Student Management System</h1>
+
+    <div class="container">
+        <input type="hidden" id="id">
+
+        <input id="name" placeholder="Name">
+        <input id="email" placeholder="Email">
+        <input id="course" placeholder="Course">
+
+        <br>
+
+        <button class="add" onclick="addStudent()">Add</button>
+        <button class="update" onclick="updateStudent()">Update</button>
+        <button class="cancel" onclick="clearForm()">Clear</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Course</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <script>
+        const url = "http://localhost:8080/students";
+
+        // LOAD DATA ON START
+        window.onload = getStudents;
+
+        // CREATE
+        function addStudent() {
+            const data = getFormData();
+
+            fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    clearForm();
+                    getStudents();
+                });
+        }
+
+        // READ
+        function getStudents() {
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    let tbody = document.getElementById("tableBody");
+                    tbody.innerHTML = "";
+
+                    data.forEach(s => {
+                        let row = `
+            <tr>
+                <td>${s.id}</td>
+                <td>${s.name}</td>
+                <td>${s.email}</td>
+                <td>${s.course}</td>
+                <td>
+                    <button class="edit-btn" onclick="editStudent(${s.id},'${s.name}','${s.email}','${s.course}')">Edit</button>
+                    <button class="delete-btn" onclick="deleteStudent(${s.id})">Delete</button>
+                </td>
+            </tr>
+            `;
+                        tbody.innerHTML += row;
+                    });
+                });
+        }
+
+        // FILL FORM FOR UPDATE
+        function editStudent(id, name, email, course) {
+            document.getElementById("id").value = id;
+            document.getElementById("name").value = name;
+            document.getElementById("email").value = email;
+            document.getElementById("course").value = course;
+        }
+
+        // UPDATE
+        function updateStudent() {
+            const id = document.getElementById("id").value;
+
+            if (!id) {
+                alert("Select a student to update");
+                return;
+            }
+
+            fetch(url + "/" + id, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(getFormData())
+            })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    clearForm();
+                    getStudents();
+                });
+        }
+
+        // DELETE
+        function deleteStudent(id) {
+            if (!confirm("Delete this student?")) return;
+
+            fetch(url + "/" + id, {
+                method: "DELETE"
+            })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    getStudents();
+                });
+        }
+
+        // HELPERS
+        function getFormData() {
+            return {
+                name: document.getElementById("name").value,
+                email: document.getElementById("email").value,
+                course: document.getElementById("course").value
+            };
+        }
+
+        function clearForm() {
+            document.getElementById("id").value = "";
+            document.getElementById("name").value = "";
+            document.getElementById("email").value = "";
+            document.getElementById("course").value = "";
+        }
+    </script>
+
+</body>
+
+</html>
